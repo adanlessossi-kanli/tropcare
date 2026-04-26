@@ -1,0 +1,20 @@
+# Environment
+.env
+
+# Secrets (keys are generated locally)
+secrets/jwt_private.pem
+secrets/jwt_public.pem
+
+# Python
+__pycache__/
+*.pyc
+.hypothesis/
+.pytest_cache/
+.ruff_cache/
+
+# Node
+node_modules/
+
+# IDE
+.vscode/
+.idea/

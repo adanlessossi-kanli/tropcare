@@ -1,0 +1,213 @@
+/* TropCare — Responsive Design & Touch Interactions
+ * Breakpoints: tablet ≥768px, desktop ≥1024px
+ * Requirements: 6.5, 6.7, 6.8, 6.11, 6.12
+ */
+
+/* ===== Base / Mobile-first ===== */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  overflow-x: hidden;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.5;
+  color: #1f2937;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ===== Touch Target Sizing (Req 6.7) =====
+ * Minimum 48x48px CSS (Material Design), absolute minimum 44x44px (WCAG 2.5.5)
+ */
+button,
+[role="button"],
+a,
+input,
+select,
+textarea,
+[role="tab"],
+[role="link"],
+[type="submit"],
+[type="reset"],
+[type="button"] {
+  min-height: 48px;
+  min-width: 48px;
+}
+
+/* ===== Interactive Element Spacing (Req 6.11) =====
+ * Minimum 8px between adjacent interactive elements
+ */
+button + button,
+a + a,
+button + a,
+a + button,
+[role="tab"] + [role="tab"],
+input + button,
+button + input {
+  margin-left: 8px;
+}
+
+/* Vertical adjacent interactive elements */
+.tc-interactive-stack > button + button,
+.tc-interactive-stack > a + a,
+.tc-interactive-stack > input + input {
+  margin-top: 8px;
+  margin-left: 0;
+}
+
+/* ===== Responsive Layout Container ===== */
+.tc-layout {
+  width: 100%;
+  max-width: 100vw;
+  padding: 16px;
+  overflow-x: hidden;
+}
+
+/* ===== Fluid Grid ===== */
+.tc-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: 1fr;
+}
+
+.tc-flex-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+/* ===== Swipe Zone (Req 6.9) =====
+ * Horizontal swipe only in dedicated content zones, not at screen edges
+ */
+.tc-swipe-zone {
+  touch-action: pan-y;
+  overflow: hidden;
+  position: relative;
+}
+
+/* ===== Pinch-to-Zoom Zone (Req 6.9) ===== */
+.tc-pinch-zoom {
+  touch-action: manipulation;
+  overflow: hidden;
+  position: relative;
+}
+
+.tc-pinch-zoom img,
+.tc-pinch-zoom .tc-zoomable {
+  transform-origin: center center;
+  transition: transform 0.1s ease-out;
+  max-width: 100%;
+  height: auto;
+}
+
+/* ===== Pull-to-Refresh Indicator (Req 6.9) ===== */
+.tc-pull-refresh-indicator {
+  text-align: center;
+  padding: 12px;
+  color: #6b7280;
+  font-size: 14px;
+  transition: opacity 0.2s, transform 0.2s;
+  opacity: 0;
+  transform: translateY(-100%);
+}
+
+.tc-pull-refresh-indicator.active {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.tc-pull-refresh-indicator.refreshing {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ===== Tablet Breakpoint ≥768px (Req 6.5, 6.12) ===== */
+@media (min-width: 768px) {
+  .tc-layout {
+    padding: 24px;
+  }
+
+  .tc-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .tc-grid-3 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* ===== Desktop Breakpoint ≥1024px (Req 6.5, 6.12) ===== */
+@media (min-width: 1024px) {
+  .tc-layout {
+    padding: 32px;
+    max-width: 1280px;
+    margin: 0 auto;
+  }
+
+  .tc-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .tc-grid-3 {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* ===== Orientation Adaptation (Req 6.8) =====
+ * Portrait and landscape on tablets without content loss or horizontal scroll
+ */
+@media (min-width: 768px) and (orientation: portrait) {
+  .tc-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .tc-sidebar-layout {
+    flex-direction: column;
+  }
+
+  .tc-sidebar-layout > .tc-sidebar {
+    width: 100%;
+  }
+
+  .tc-sidebar-layout > .tc-main-content {
+    width: 100%;
+  }
+}
+
+@media (min-width: 768px) and (orientation: landscape) {
+  .tc-sidebar-layout {
+    flex-direction: row;
+  }
+
+  .tc-sidebar-layout > .tc-sidebar {
+    width: 280px;
+    flex-shrink: 0;
+  }
+
+  .tc-sidebar-layout > .tc-main-content {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+/* ===== No Horizontal Scroll (Req 6.12) ===== */
+@media (max-width: 1023px) {
+  .tc-layout {
+    max-width: 100vw;
+    overflow-x: hidden;
+  }
+
+  table {
+    display: block;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}

@@ -1,0 +1,125 @@
+services:
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:8000
+      - NEXT_PUBLIC_WS_URL=ws://localhost:8000/graphql
+      - NEXT_PUBLIC_GRAPHQL_URL=http://localhost:8000/graphql
+      - NEXT_PUBLIC_REST_URL=http://localhost:8000/api/v1
+    volumes:
+      - ./frontend/src:/app/src
+    depends_on:
+      - backend
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.dev
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://tropcare:tropcare@db:5432/tropcare
+      - OPENSEARCH_URL=http://localstack:4566
+      - S3_ENDPOINT_URL=http://localstack:4566
+      - S3_BUCKET=tropcare-documents
+      - JWT_PRIVATE_KEY_FILE=/run/secrets/jwt_private_key
+      - JWT_PUBLIC_KEY_FILE=/run/secrets/jwt_public_key
+      - LLM_API_KEY=${LLM_API_KEY}
+      - LLM_API_URL=${LLM_API_URL}
+      - EMBEDDING_MODEL=${EMBEDDING_MODEL:-text-embedding-3-small}
+      - ENVIRONMENT=development
+      - SEUIL_SIMILARITE=0.75
+      - SEUIL_RESISTANCE=0.30
+      - SEUIL_ALERTE_EPIDEMIO=10
+      - INITIAL_ADMIN_EMAIL=${INITIAL_ADMIN_EMAIL:-admin@tropcare.tg}
+      - INITIAL_ADMIN_PASSWORD=${INITIAL_ADMIN_PASSWORD:-}
+    volumes:
+      - ./backend/app:/app/app
+      - ./backend/migrations:/app/migrations
+    depends_on:
+      db:
+        condition: service_healthy
+      localstack:
+        condition: service_healthy
+    secrets:
+      - jwt_private_key
+      - jwt_public_key
+
+  db:
+    image: postgres:16-alpine
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_USER=tropcare
+      - POSTGRES_PASSWORD=tropcare
+      - POSTGRES_DB=tropcare
+    command:
+      - postgres
+      - -c
+      - wal_level=replica
+      - -c
+      - archive_mode=on
+      - -c
+      - archive_command=/backups/scripts/wal-backup.sh %p %f
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - backups:/backups
+      - ./scripts/wal-backup.sh:/backups/scripts/wal-backup.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tropcare"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  localstack:
+    image: localstack/localstack:4.14.0
+    ports:
+      - "4566:4566"
+    environment:
+      - SERVICES=opensearch,s3
+      - DEFAULT_REGION=eu-west-1
+      - OPENSEARCH_ENDPOINT_STRATEGY=path
+    volumes:
+      - localstack_data:/var/lib/localstack
+      - ./scripts/localstack-init.sh:/etc/localstack/init/ready.d/init.sh
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4566/_localstack/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  backup:
+    image: postgres:16-alpine
+    environment:
+      - PGHOST=db
+      - PGUSER=tropcare
+      - PGPASSWORD=tropcare
+      - PGDATABASE=tropcare
+    volumes:
+      - backups:/backups
+      - ./scripts/backup.sh:/scripts/backup.sh:ro
+      - ./scripts/restore.sh:/scripts/restore.sh:ro
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        chmod +x /scripts/backup.sh /scripts/restore.sh
+        echo '0 2 * * * /scripts/backup.sh >> /var/log/backup.log 2>&1' | crontab -
+        crond -f -l 2
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  localstack_data:
+  backups:
+
+secrets:
+  jwt_private_key:
+    file: ./secrets/jwt_private.pem
+  jwt_public_key:
+    file: ./secrets/jwt_public.pem
